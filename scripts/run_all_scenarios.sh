@@ -92,10 +92,17 @@ done
 if [ "$GATES_PASSED" -eq 1 ]; then
     rm -f results/latest
     ln -sf "$RUN_NAME" results/latest
+    echo "[INFO] Building multi-condition overview report..."
+    if [ -x "$ROOT_DIR/.venv/bin/python" ]; then
+        "$ROOT_DIR/.venv/bin/python" "$ROOT_DIR/sdnscope.py" overview -d "$RUN_DIR" || true
+    else
+        python3 "$ROOT_DIR/sdnscope.py" overview -d "$RUN_DIR" || true
+    fi
     echo -e "\n======================================================================"
     echo " [SUCCESS] All scenarios completed successfully!"
     echo " Real results linked to: results/latest -> $RUN_NAME"
     echo " Results folder: $RUN_DIR"
+    echo " Overview report: $RUN_DIR/overview.html"
     echo "======================================================================"
 else
     echo -e "\n[WARNING] Some scenario verification gates failed. results/latest was NOT updated."

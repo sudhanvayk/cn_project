@@ -136,12 +136,13 @@ All system functionality is accessible via the modular `sdnscope.py` CLI:
 | `localize` | Run dedicated multi-source failure localization | `-t topo.json --baseline-stats b.json --current-stats c.json --qdisc-before qb.txt --qdisc-after qa.txt` |
 | `reroute` | Install OpenFlow backup flow modifications | `-r report.json -t topo.json -c <url> [--apply]` |
 | `report` | Generate Markdown, HTML, and chart reports | `-r report.json -d diag.json -m report.md -H report.html` |
+| `overview` | One dashboard comparing all four scenario conditions | `-d results/latest` |
 
 ---
 
 ## 6. Real Scenario Walkthrough & Verified Results
 
-The entire 4-scenario suite runs end-to-end on a live Mininet 2.3.0 + Ryu 4.34 testbed using [`scripts/run_all_scenarios.sh`](scripts/run_all_scenarios.sh). All artifacts are persisted in `results/real_<timestamp>/` (symlinked to `results/latest/`).
+The entire 4-scenario suite runs end-to-end on a live Mininet 2.3.0 + Ryu 4.34 testbed using [`scripts/run_all_scenarios.sh`](scripts/run_all_scenarios.sh). All artifacts are persisted in `results/real_<timestamp>/` (symlinked to `results/latest/`). At the end of the run, `results/latest/overview.html` presents all four conditions on one page; each card links to that scenario's full `report.html`.
 
 ### Comparative Scenario Performance Summary
 

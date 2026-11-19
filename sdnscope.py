@@ -14,6 +14,7 @@ Provides unified subcommands:
   - localize:  Multi-source failure localization
   - reroute:   Deploy OpenFlow flow modifications along backup paths
   - report:    Generate comprehensive Markdown and HTML reports
+  - overview:  Generate one HTML dashboard comparing all four scenarios
 """
 
 import argparse
@@ -35,7 +36,7 @@ from correlate import (
 from diagnostic_client import load_config as load_client_config, run_diagnostics_multi, run_diagnostics_single
 from path_analysis import print_path_table, run_path_analysis
 from probe_server import load_default_config as load_server_config, start_server
-from report_generator import build_report
+from report_generator import build_overview, build_report
 from reroute_helper import apply_reroute, generate_flow_entries, resolve_destination_ip
 from sdn_topology import discover_topology, load_config as load_topo_config, print_topology_summary, watch_topology
 from topology_graph import SDNTopologyGraph, print_path_comparison
@@ -417,6 +418,16 @@ def cmd_report(args):
         print(f"[SUCCESS] Latency chart saved:       {chart}")
 
 
+def cmd_overview(args):
+    """Generate the single-page dashboard covering all four scenarios."""
+    run_dir = args.dir
+    if not os.path.isdir(run_dir):
+        print(f"[ERROR] Run directory not found: {run_dir}", file=sys.stderr)
+        sys.exit(1)
+    html_out = build_overview(run_dir=run_dir, output_html=args.html)
+    print(f"[SUCCESS] Scenario overview generated: {html_out}")
+
+
 def main():
     parser = argparse.ArgumentParser(
         prog="sdnscope",
@@ -540,6 +551,17 @@ def main():
     p_rep.add_argument("-H", "--html", default="report.html", help="Output HTML filepath (default: report.html)")
     p_rep.add_argument("--dir", default="results", help="Directory for charts and artifacts")
     p_rep.set_defaults(func=cmd_report)
+
+    # 11. Subcommand: overview
+    p_ov = subparsers.add_parser(
+        "overview",
+        help="Generate one HTML dashboard comparing healthy, degraded, failed, and recovery",
+    )
+    p_ov.add_argument("-d", "--dir", default="results/latest",
+                      help="Run directory containing the four scenario folders (default: results/latest)")
+    p_ov.add_argument("-H", "--html", default=None,
+                      help="Output HTML filepath (default: <dir>/overview.html)")
+    p_ov.set_defaults(func=cmd_overview)
 
     args = parser.parse_args()
     args.func(args)

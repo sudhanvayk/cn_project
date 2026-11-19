@@ -6,10 +6,12 @@ import os
 import tempfile
 
 from report_generator import (
+    build_overview,
     generate_ascii_path_diagram,
     generate_charts,
     generate_html_report,
     generate_markdown_report,
+    generate_overview_report,
 )
 
 
@@ -138,3 +140,49 @@ def test_generate_charts():
         chart_path = generate_charts(diag_data, tmpdir)
         if chart_path:
             assert os.path.exists(chart_path)
+
+
+def test_generate_overview_report_covers_all_four_conditions():
+    import json
+
+    def scenario(status, loss, rtt, received=50, sent=50):
+        return {
+            "path_status": status,
+            "detailed_metrics": {
+                "probes_sent": sent,
+                "probes_received": received,
+                "packet_loss_percentage": loss,
+                "mean_rtt_ms": rtt,
+            },
+            "active_path": {"path_str": "h1 -> s1 -> s2 -> h2", "path": ["h1", "s1", "s2", "h2"]},
+            "suspected_links": [],
+        }
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        data = {
+            "healthy": scenario("HEALTHY_PATH", 0.0, 8.9),
+            "degraded": scenario("DEGRADED_PATH", 8.0, 65.4, received=92),
+            "failed": scenario("FAILED_PATH", 100.0, None, received=0, sent=20),
+            "recovery": scenario("FAILED_PATH", 100.0, None, received=0, sent=20),
+        }
+        for name, payload in data.items():
+            folder = os.path.join(tmpdir, name)
+            os.makedirs(folder)
+            with open(os.path.join(folder, "correlation_report.json"), "w", encoding="utf-8") as handle:
+                json.dump(payload, handle)
+
+        recovered = scenario("HEALTHY_PATH", 0.0, 13.06)
+        with open(os.path.join(tmpdir, "recovery", "correlation_report_recovered.json"), "w", encoding="utf-8") as handle:
+            json.dump(recovered, handle)
+
+        html = generate_overview_report(tmpdir)
+        assert "All four path conditions" in html
+        assert "HEALTHY PATH" in html
+        assert "DEGRADED PATH" in html
+        assert "FAILED PATH" in html
+        assert "13.06 ms" in html
+        assert "healthy/report.html" in html
+        assert "recovery/report_recovered.html" in html
+
+        output = build_overview(tmpdir)
+        assert os.path.exists(output)
