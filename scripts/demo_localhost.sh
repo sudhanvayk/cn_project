@@ -8,7 +8,7 @@ ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 cd "$ROOT_DIR"
 
 echo "======================================================================"
-echo "          SDNSCOPE FULL LOCALHOST DEMONSTRATION (NO MININET)          "
+echo "                SDNSCOPE FULL LOCALHOST DEMONSTRATION                 "
 echo "======================================================================"
 
 PYTHON_BIN="python3"

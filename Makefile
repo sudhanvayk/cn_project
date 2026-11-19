@@ -44,7 +44,7 @@ all: install run ## Install dependencies and run the localhost demo
 
 run: install demo ## One command: install dependencies, then run the full demo
 
-demo: install ## Run the full localhost demonstration (no Mininet required)
+demo: install ## Run the full localhost demonstration
 	./scripts/demo_localhost.sh
 
 test: install ## Run the pytest suite with coverage
@@ -73,7 +73,7 @@ help: ## Show this help message
 	@echo "  make all              Same as 'make run'"
 	@echo "  make install          Create .venv and install requirements"
 	@echo "  make venv             Create the project virtualenv only"
-	@echo "  make demo             Run the localhost demo (no Mininet required)"
+	@echo "  make demo             Run the full localhost demo"
 	@echo "  make test             Run the pytest suite with coverage"
 	@echo "  make lint             Run ruff static analysis"
 	@echo "  make format           Auto-format the code with ruff"

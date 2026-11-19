@@ -21,7 +21,7 @@ make test      # → 82 passed
 make demo      # → [SUCCESS] Full local demonstration completed successfully!
 ```
 
-`make demo` runs the full 9-step localhost demonstration (no Mininet required, ~30s) and writes artifacts to `results/demo_localhost/`: `topology.json`, `paths.json`, `diagnostic_result.json`, `trace.json`, `correlation_report.json`, `report.md`, `report.html`, `rtt_timeseries.png`.
+`make demo` runs the full 9-step localhost demonstration (~30s) and writes artifacts to `results/demo_localhost/`: `topology.json`, `paths.json`, `diagnostic_result.json`, `trace.json`, `correlation_report.json`, `report.md`, `report.html`, `rtt_timeseries.png`.
 
 ---
 
