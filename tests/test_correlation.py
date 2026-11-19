@@ -1,6 +1,10 @@
 """
 Unit tests for correlation module, health classification boundary conditions,
 failure localization evidence sources, and backup path re-ranking.
+
+Traces to REQ-8 (HEALTHY / DEGRADED / FAILED thresholds), REQ-9 (independent
+evidence sources), and REQ-10 (confidence separates direct qdisc measurements
+from the weaker path-membership heuristic).
 """
 
 import json
@@ -50,6 +54,7 @@ def test_analyze_port_stats_deltas_with_local_ports():
 
 
 def test_classify_path_health_boundaries():
+    """REQ-8: verify the exact 0%, 50.0 ms and 50% boundary conditions."""
     # Exactly 0% loss, 50.0 ms RTT -> HEALTHY
     status, reason = classify_path_health({"packet_loss_percent": 0.0, "mean_rtt_ms": 50.0}, THRESHOLDS)
     assert status == "HEALTHY_PATH"
@@ -79,6 +84,7 @@ def test_classify_path_health_boundaries():
 
 
 def test_analyze_port_stats_deltas_packet_drop():
+    """REQ-9: OpenFlow port drop counters are one independent evidence source."""
     baseline = {
         "1": [{"port_no": 2, "tx_packets": 100, "rx_packets": 100, "tx_dropped": 0, "rx_dropped": 0, "tx_errors": 0, "rx_errors": 0}],
         "2": [{"port_no": 2, "tx_packets": 100, "rx_packets": 100, "tx_dropped": 0, "rx_dropped": 0, "tx_errors": 0, "rx_errors": 0}],
@@ -99,6 +105,7 @@ def test_analyze_port_stats_deltas_packet_drop():
 
 
 def test_analyze_segment_probes_loss_spike():
+    """REQ-9: per-segment probes add a second, independent localization source."""
     active_path = ["h1", "s1", "s2", "h2"]
     segment_metrics = {
         "h1": {"packet_loss_percent": 0.0, "mean_rtt_ms": 1.0},
@@ -115,6 +122,7 @@ def test_analyze_segment_probes_loss_spike():
 
 
 def test_analyze_topology_liveness_link_down():
+    """REQ-9: a link missing from the controller topology is strong evidence."""
     expected_links = [("h1", "s1"), ("s1", "s2"), ("s2", "h2")]
     active_links = [
         {"source": "h1", "destination": "s1"},
@@ -131,6 +139,7 @@ def test_analyze_topology_liveness_link_down():
 
 
 def test_filter_and_rank_backups():
+    """REQ-11: candidates crossing a suspected link are excluded from selection."""
     primary_path = ["h1", "s1", "s2", "h2"]
     candidates = [
         ["h1", "s1", "s2", "h2"],
@@ -157,7 +166,7 @@ def test_filter_and_rank_backups():
 
 
 def test_correlate_canned_healthy(tmp_path):
-    """Verify correlate() classifies healthy canned run as HEALTHY_PATH."""
+    """REQ-8: a clean canned run classifies as HEALTHY_PATH."""
     from correlate import correlate
 
     diag_file = tmp_path / "diag.json"
@@ -211,7 +220,7 @@ def test_correlate_canned_healthy(tmp_path):
 
 
 def test_correlate_canned_failed_with_liveness(tmp_path):
-    """Verify correlate() identifies severed link and ranks clean backup."""
+    """REQ-9/REQ-10: 100% loss plus link withdrawal yields 100% confidence."""
     from correlate import correlate
 
     diag_file = tmp_path / "diag.json"

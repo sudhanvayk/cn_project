@@ -1,5 +1,9 @@
 """
 Unit tests for SDN Backup Path Flow Rerouting Assistant.
+
+Traces to REQ-11 (never propose a path containing a failed or suspect link)
+and REQ-12 (dry-run changes nothing; apply installs higher-priority rules
+with the correct destination address, not the loopback address).
 """
 
 import json
@@ -50,6 +54,7 @@ def test_extract_dpid_num():
 
 
 def test_generate_flow_entries():
+    """REQ-11: flow entries follow the selected backup path hop by hop."""
     graph = build_test_graph()
     path = ["h1", "s1", "s3", "s2", "h2"]
     rules = generate_flow_entries(path, graph, dst_ip="10.0.0.2", priority=250)
@@ -73,6 +78,7 @@ def test_generate_flow_entries():
 
 
 def test_generate_flow_entries_bidirectional():
+    """REQ-11: forward and reverse IPv4/ARP rules cover every switch on the backup."""
     graph = build_test_graph()
     path = ["h1", "s1", "s3", "s2", "h2"]
     rules = generate_flow_entries(
@@ -116,6 +122,7 @@ def test_generate_flow_entries_bidirectional():
 
 @patch("requests.post")
 def test_apply_reroute_live(mock_post):
+    """REQ-12: apply mode posts rules to the controller."""
     resp = MagicMock()
     resp.status_code = 200
     mock_post.return_value = resp
@@ -129,6 +136,7 @@ def test_apply_reroute_live(mock_post):
 
 
 def test_apply_reroute_dry_run():
+    """REQ-12: dry-run reports rules but makes no HTTP request."""
     rules = [{"dpid": 1, "match": {"ipv4_dst": "10.0.0.2"}, "actions": [{"type": "OUTPUT", "port": 3}]}]
     # Dry run should not make any HTTP requests
     res = apply_reroute(rules, "http://127.0.0.1:8080", apply_changes=False)
@@ -138,6 +146,7 @@ def test_apply_reroute_dry_run():
 
 
 def test_build_primary_flow_rules():
+    """Primary rules stay at priority 100 for rollback."""
     rules = build_primary_flow_rules(priority=100)
     # 4 specs * 2 (IPv4 + ARP) = 8 rules
     assert len(rules) == 8
@@ -151,6 +160,7 @@ def test_build_primary_flow_rules():
 
 
 def test_build_backup_flow_rules():
+    """REQ-11: backup rules steer s1 to s3, avoiding the severed s1--s2 link."""
     rules = build_backup_flow_rules(priority=200)
     # 4 specs * 2 (IPv4 + ARP) = 8 rules
     assert len(rules) == 8
@@ -165,6 +175,7 @@ def test_build_backup_flow_rules():
 
 @patch("requests.post")
 def test_install_primary_flows_live(mock_post):
+    """REQ-12: apply mode replaces each strict rule then adds the new one."""
     resp = MagicMock()
     resp.status_code = 200
     mock_post.return_value = resp
@@ -177,6 +188,7 @@ def test_install_primary_flows_live(mock_post):
 
 
 def test_install_backup_flows_dry_run():
+    """REQ-12: backup installation defaults to a no-op dry run."""
     res = install_backup_flows("http://127.0.0.1:8080", priority=200, apply_changes=False)
     assert res["applied"] is False
     assert res["rules_count"] == 8
@@ -184,6 +196,7 @@ def test_install_backup_flows_dry_run():
 
 
 def test_reroute_uses_topology_ip_for_loopback_probe_target(tmp_path, monkeypatch):
+    """REQ-12: rules target the real destination IP, never 127.0.0.1."""
     topology_file = tmp_path / "topology.json"
     topology_file.write_text(json.dumps({
         "nodes": [

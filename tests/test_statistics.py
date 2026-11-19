@@ -1,5 +1,9 @@
 """
 Unit tests for RTT statistics, jitter calculations, and percentiles.
+
+Traces to REQ-3: the client shall report probes sent, received, lost,
+duplicated and out of order, plus RTT min/mean/max/median, the 95th
+percentile, standard deviation, and RFC 3550 inter-arrival jitter.
 """
 
 import math
@@ -8,12 +12,14 @@ from diagnostic_client import calculate_percentile, compute_probe_statistics
 
 
 def test_percentile_single_value():
+    """REQ-3: the percentile helper handles empty and single-sample inputs."""
     assert calculate_percentile([42.0], 95.0) == 42.0
     assert calculate_percentile([42.0], 50.0) == 42.0
     assert calculate_percentile([], 95.0) == 0.0
 
 
 def test_percentile_linear_interpolation():
+    """REQ-3: p95 is interpolated between ordered samples, not rounded."""
     # Values: 10, 20, 30, 40, 50
     data = [10.0, 20.0, 30.0, 40.0, 50.0]
     # 50th percentile (median) is 30.0
@@ -27,6 +33,7 @@ def test_percentile_linear_interpolation():
 
 
 def test_compute_probe_statistics_all_success():
+    """REQ-3: a clean run reports counts, RTT summary and zero loss."""
     probes = [
         {"status": "SUCCESS", "rtt_ms": 10.0, "send_time": 100.0, "recv_time": 100.010, "is_duplicate": False, "is_out_of_order": False, "est_forward_delay_ms": 5.0, "est_reverse_delay_ms": 5.0},
         {"status": "SUCCESS", "rtt_ms": 20.0, "send_time": 100.1, "recv_time": 100.120, "is_duplicate": False, "is_out_of_order": False, "est_forward_delay_ms": 10.0, "est_reverse_delay_ms": 10.0},
@@ -48,6 +55,7 @@ def test_compute_probe_statistics_all_success():
 
 
 def test_compute_probe_statistics_with_loss_and_anomalies():
+    """REQ-3: loss, duplicates and out-of-order packets are counted separately."""
     probes = [
         {"status": "SUCCESS", "rtt_ms": 12.0, "send_time": 1.0, "recv_time": 1.012, "is_duplicate": False, "is_out_of_order": False, "est_forward_delay_ms": 6.0, "est_reverse_delay_ms": 6.0},
         {"status": "TIMEOUT", "rtt_ms": None, "send_time": 1.1, "recv_time": None, "is_duplicate": False, "is_out_of_order": False, "est_forward_delay_ms": None, "est_reverse_delay_ms": None},
@@ -67,6 +75,7 @@ def test_compute_probe_statistics_with_loss_and_anomalies():
 
 
 def test_compute_probe_statistics_100_percent_loss():
+    """REQ-3: a fully lost run returns counts with RTT metrics as None."""
     probes = [
         {"status": "TIMEOUT", "rtt_ms": None, "send_time": 1.0, "recv_time": None, "is_duplicate": False, "is_out_of_order": False},
         {"status": "TIMEOUT", "rtt_ms": None, "send_time": 2.0, "recv_time": None, "is_duplicate": False, "is_out_of_order": False},
@@ -82,6 +91,7 @@ def test_compute_probe_statistics_100_percent_loss():
 
 
 def test_rfc3550_jitter_smoothing_formula():
+    """REQ-3: RFC 3550 jitter follows J = J + (|D| - J) / 16."""
     # Check RFC 3550 formula step-by-step
     # J = J + (|D| - J) / 16.0
     # Probe 1: RTT = 10ms (transit = 0.010)
